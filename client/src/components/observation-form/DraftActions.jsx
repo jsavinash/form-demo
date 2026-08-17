@@ -1,0 +1,82 @@
+import React, { useRef, useState } from 'react';
+import { Box, Button, CircularProgress } from '@mui/material';
+import { Save, Upload } from '@mui/icons-material';
+import { saveDraftToStorage, downloadDraft, parseDraftFile, buildDraft, restoreDraft } from '../../services/draftService';
+
+/**
+ * DraftActions - Save draft as JSON, load draft from JSON file
+ * Uses buildDraft() to properly serialize File objects (including base64 content)
+ * and restoreDraft() to convert them back to real File objects on load.
+ */
+const DraftActions = ({ formData, onDraftLoaded, onError, onSuccess }) => {
+    const loadDraftInputRef = useRef(null);
+    const [savingDraft, setSavingDraft] = useState(false);
+
+    const handleSaveDraft = async () => {
+        setSavingDraft(true);
+        try {
+            const draftData = await buildDraft(formData);
+            saveDraftToStorage(draftData);
+            downloadDraft(draftData);
+            onSuccess && onSuccess('Draft saved successfully. A JSON file has been downloaded.');
+        } catch (err) {
+            console.error('Failed to save draft:', err);
+            onError && onError('Failed to save draft: ' + err.message);
+        } finally {
+            setSavingDraft(false);
+        }
+    };
+
+    const handleLoadDraft = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        try {
+            const draft = await parseDraftFile(file);
+            const restored = restoreDraft(draft);
+            onDraftLoaded(restored);
+            onSuccess && onSuccess('Draft loaded successfully.');
+        } catch (err) {
+            onError && onError('Failed to load draft: ' + err.message);
+        } finally {
+            e.target.value = '';
+        }
+    };
+
+    return (
+        <Box sx={{ display: 'flex', gap: 1 }}>
+            <Button
+                onClick={handleSaveDraft}
+                color="info"
+                startIcon={savingDraft ? <CircularProgress size={16} /> : <Save />}
+                variant="outlined"
+                size="small"
+                disabled={savingDraft}
+                title="Save all entered data (including files) to localStorage and download as JSON"
+            >
+                Save Draft
+            </Button>
+
+            <Button
+                onClick={() => loadDraftInputRef.current?.click()}
+                color="info"
+                startIcon={<Upload />}
+                variant="outlined"
+                size="small"
+                title="Load a previously saved draft JSON file"
+            >
+                Load Draft
+            </Button>
+
+            <input
+                type="file"
+                ref={loadDraftInputRef}
+                accept="application/json,.json"
+                style={{ display: 'none' }}
+                onChange={handleLoadDraft}
+            />
+        </Box>
+    );
+};
+
+export default DraftActions;

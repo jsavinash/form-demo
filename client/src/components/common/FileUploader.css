@@ -1,0 +1,17 @@
+.dropzone-enter {
+    opacity: 0;
+}
+
+.dropzone-enter-active {
+    opacity: 1;
+    transition: opacity 200ms ease-in;
+}
+
+.dropzone-leave {
+    opacity: 1;
+}
+
+.dropzone-leave-active {
+    opacity: 0;
+    transition: opacity 200ms ease-in;
+}
