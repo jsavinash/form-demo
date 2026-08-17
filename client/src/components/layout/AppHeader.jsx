@@ -10,44 +10,62 @@ import {
     Button,
     Chip,
     Tooltip,
+    useMediaQuery,
+    useTheme,
 } from '@mui/material';
 import {
     Menu,
     Brightness4,
     Brightness7,
-    Close,
+    Logout,
 } from '@mui/icons-material';
 import StatusChip from '../common/StatusChip';
 import { useColorMode } from '../../context/ColorModeContext';
 
 const AppHeader = ({ user, onSignOut, pendingCount }) => {
     const { mode, toggleColorMode } = useColorMode();
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     return (
         <AppBar position="fixed" color="primary" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
-            <Toolbar>
+            <Toolbar sx={{ minHeight: { xs: 56, sm: 64 }, px: { xs: 1, sm: 2 } }}>
                 <IconButton
                     size="large"
                     edge="start"
                     color="inherit"
                     aria-label="menu"
-                    sx={{ mr: 1 }}
+                    sx={{ mr: { xs: 0.5, sm: 1 } }}
                 >
                     <Menu />
                 </IconButton>
 
-                <Breadcrumbs aria-label="breadcrumb" separator="›" sx={{ color: 'white' }}>
-                    <Link href="/" color="inherit" underline="hover">
-                        Home
-                    </Link>
-                    <Typography color="inherit">Trial Observation</Typography>
-                </Breadcrumbs>
+                {/* Breadcrumbs - hidden on mobile */}
+                {!isMobile && (
+                    <Breadcrumbs aria-label="breadcrumb" separator="›" sx={{ color: 'white', display: { xs: 'none', sm: 'flex' } }}>
+                        <Link href="/" color="inherit" underline="hover">
+                            Home
+                        </Link>
+                        <Typography color="inherit">Trial Observation</Typography>
+                    </Breadcrumbs>
+                )}
 
-                <Typography variant="h6" sx={{ ml: 3, flexGrow: 1, fontWeight: 600 }}>
-                    Pilot Plant Instant Insight
+                <Typography
+                    variant={isMobile ? 'subtitle1' : 'h6'}
+                    sx={{
+                        ml: { xs: 1, sm: 3 },
+                        flexGrow: 1,
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        fontSize: { xs: '0.95rem', sm: '1.25rem' },
+                    }}
+                >
+                    {isMobile ? 'Pilot Plant' : 'Pilot Plant Instant Insight'}
                 </Typography>
 
-                <Box display="flex" alignItems="center" gap={1.5}>
+                <Box display="flex" alignItems="center" gap={{ xs: 0.5, sm: 1.5 }}>
                     {/* Dark Mode Toggle */}
                     <Tooltip title={`Switch to ${mode === 'light' ? 'dark' : 'light'} mode`}>
                         <IconButton
@@ -65,17 +83,20 @@ const AppHeader = ({ user, onSignOut, pendingCount }) => {
                         </IconButton>
                     </Tooltip>
 
-                    {/* User Info */}
-                    <Chip
-                        label={`${user?.name || 'Guest'}, ${user?.location || ''}, ${user?.type || ''}`}
-                        size="small"
-                        variant="outlined"
-                        sx={{
-                            color: 'inherit',
-                            borderColor: 'rgba(255,255,255,0.4)',
-                            backgroundColor: 'rgba(255,255,255,0.1)',
-                        }}
-                    />
+                    {/* User Info - compact on mobile, full on desktop */}
+                    {!isMobile && (
+                        <Chip
+                            label={`${user?.name || 'Guest'}, ${user?.location || ''}, ${user?.type || ''}`}
+                            size="small"
+                            variant="outlined"
+                            sx={{
+                                color: 'inherit',
+                                borderColor: 'rgba(255,255,255,0.4)',
+                                backgroundColor: 'rgba(255,255,255,0.1)',
+                                display: { xs: 'none', sm: 'flex' },
+                            }}
+                        />
+                    )}
 
                     {/* Pending Sync Indicator */}
                     {pendingCount > 0 && (
@@ -85,22 +106,41 @@ const AppHeader = ({ user, onSignOut, pendingCount }) => {
                         />
                     )}
 
-                    {/* Sign Out */}
-                    <Button
-                        color="inherit"
-                        onClick={onSignOut}
-                        variant="outlined"
-                        size="small"
-                        sx={{
-                            borderColor: 'rgba(255,255,255,0.5)',
-                            '&:hover': {
-                                borderColor: 'white',
-                                backgroundColor: 'rgba(255,255,255,0.1)',
-                            },
-                        }}
-                    >
-                        Sign Out
-                    </Button>
+                    {/* Sign Out - icon on mobile, button on desktop */}
+                    {isMobile ? (
+                        <Tooltip title="Sign Out">
+                            <IconButton
+                                color="inherit"
+                                onClick={onSignOut}
+                                size="small"
+                                sx={{
+                                    border: '1px solid rgba(255,255,255,0.5)',
+                                    '&:hover': {
+                                        borderColor: 'white',
+                                        backgroundColor: 'rgba(255,255,255,0.1)',
+                                    },
+                                }}
+                            >
+                                <Logout fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                    ) : (
+                        <Button
+                            color="inherit"
+                            onClick={onSignOut}
+                            variant="outlined"
+                            size="small"
+                            sx={{
+                                borderColor: 'rgba(255,255,255,0.5)',
+                                '&:hover': {
+                                    borderColor: 'white',
+                                    backgroundColor: 'rgba(255,255,255,0.1)',
+                                },
+                            }}
+                        >
+                            Sign Out
+                        </Button>
+                    )}
                 </Box>
             </Toolbar>
         </AppBar>

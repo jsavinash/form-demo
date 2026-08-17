@@ -26,7 +26,7 @@ const LocationSelector = ({ value, onChange, required = false }) => {
                 value={value || ''}
                 onChange={onChange}
                 sx={{
-                    flexWrap: 'nowrap',
+                    flexWrap: 'wrap',
                     gap: 1,
                     '& .MuiFormControlLabel-root': {
                         marginRight: 0,

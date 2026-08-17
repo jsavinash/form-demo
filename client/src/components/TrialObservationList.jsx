@@ -18,6 +18,13 @@ import {
     Tooltip,
     TableSortLabel,
     Skeleton,
+    Card,
+    CardContent,
+    CardActions,
+    Divider,
+    useMediaQuery,
+    useTheme,
+    Grid,
 } from '@mui/material';
 import {
     Cancel,
@@ -26,13 +33,17 @@ import {
     CloudOff,
     PhotoLibrary,
     Refresh,
+    Add,
+    LocationOn,
+    Person,
+    CalendarToday,
+    Description,
 } from '@mui/icons-material';
 import { observationsApi } from '../services/api';
 import { getPendingQueueItems, getQueueCount, removeFromOfflineQueue } from '../services/offlineQueue';
 import { loadDraftFromStorage } from '../services/draftService';
 import useOnlineStatus from '../hooks/useOnlineStatus';
 import { useNotification } from '../context/NotificationContext';
-import StatusChip from './common/StatusChip';
 import EmptyState from './common/EmptyState';
 import ConfirmDialog from './common/ConfirmDialog';
 
@@ -58,6 +69,9 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
     const isOnline = useOnlineStatus();
     const { showNotification } = useNotification();
     const scrollRef = useRef(null);
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md'));
 
     // ---- Fetch observations ----
     const fetchObservations = useCallback(
@@ -220,12 +234,278 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
         fetchObservations(true);
     };
 
+    const hasFilters = Object.values(filters).some((f) => f);
+
+    const clearAllFilters = () => {
+        setFilters({ days: '3', user: '', trialGroup: '', location: '', objective: '', date: '' });
+    };
+
+    const getFileCount = (obs) => {
+        return (obs.images?.length || 0) + (obs.videos?.length || 0) + (obs.processFiles?.length || 0);
+    };
+
+    // ---- Mobile/Tablet Card View ----
+    const renderCardView = () => (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {observations.length === 0 && loading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                    <Card key={`skeleton-${i}`} elevation={1}>
+                        <CardContent>
+                            <Skeleton variant="text" width="60%" />
+                            <Skeleton variant="text" width="40%" />
+                            <Skeleton variant="text" width="80%" />
+                        </CardContent>
+                    </Card>
+                ))
+            ) : observations.length === 0 && !loading ? (
+                <Paper elevation={1} sx={{ borderRadius: 2 }}>
+                    <EmptyState
+                        title="No observations found"
+                        description={hasFilters
+                            ? 'Try adjusting your filters.'
+                            : 'No trial observations have been recorded yet.'}
+                        actionLabel={hasFilters ? 'Clear Filters' : 'Create New'}
+                        onAction={hasFilters ? clearAllFilters : onCreate}
+                    />
+                </Paper>
+            ) : (
+                observations.map((obs) => (
+                    <Card key={obs._id} elevation={1} sx={{ borderRadius: 2 }}>
+                        <CardContent sx={{ pb: 1 }}>
+                            <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1}>
+                                <Box>
+                                    <Typography variant="subtitle1" fontWeight={600} color="text.primary">
+                                        {obs.trialGroupName || '-'}
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary">
+                                        Trial: {obs.threeDigitTrial || '-'}
+                                    </Typography>
+                                </Box>
+                                <Chip
+                                    label={obs.status || '-'}
+                                    size="small"
+                                    color={obs.status === 'submitted' ? 'success' : 'default'}
+                                    variant={obs.status === 'submitted' ? 'filled' : 'outlined'}
+                                />
+                            </Box>
+
+                            <Divider sx={{ my: 1 }} />
+
+                            <Box display="flex" flexDirection="column" gap={0.75}>
+                                <Box display="flex" alignItems="center" gap={1}>
+                                    <Person fontSize="small" color="action" />
+                                    <Typography variant="body2">{obs.user || '-'}</Typography>
+                                </Box>
+                                <Box display="flex" alignItems="center" gap={1}>
+                                    <LocationOn fontSize="small" color="action" />
+                                    <Typography variant="body2">{obs.location || '-'}</Typography>
+                                </Box>
+                                <Box display="flex" alignItems="center" gap={1}>
+                                    <CalendarToday fontSize="small" color="action" />
+                                    <Typography variant="body2">{formatDate(obs.trialDate)}</Typography>
+                                </Box>
+                                {obs.observation && (
+                                    <Box display="flex" alignItems="flex-start" gap={1}>
+                                        <Description fontSize="small" color="action" sx={{ mt: 0.25 }} />
+                                        <Typography
+                                            variant="body2"
+                                            color="text.secondary"
+                                            sx={{
+                                                display: '-webkit-box',
+                                                WebkitLineClamp: 2,
+                                                WebkitBoxOrient: 'vertical',
+                                                overflow: 'hidden',
+                                            }}
+                                        >
+                                            {obs.observation}
+                                        </Typography>
+                                    </Box>
+                                )}
+                                {getFileCount(obs) > 0 && (
+                                    <Box display="flex" alignItems="center" gap={1}>
+                                        <PhotoLibrary fontSize="small" color="primary" />
+                                        <Typography variant="caption" color="text.secondary">
+                                            {obs.images?.length || 0} img, {obs.videos?.length || 0} vid, {obs.processFiles?.length || 0} file
+                                        </Typography>
+                                    </Box>
+                                )}
+                            </Box>
+                        </CardContent>
+                        <CardActions sx={{ px: 2, pb: 1.5, justifyContent: 'flex-end' }}>
+                            <Tooltip title="Edit">
+                                <IconButton size="small" color="primary" onClick={() => onEdit(obs)}>
+                                    <Edit fontSize="small" />
+                                </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Delete">
+                                <IconButton size="small" color="error" onClick={() => handleDeleteClick(obs)}>
+                                    <Delete fontSize="small" />
+                                </IconButton>
+                            </Tooltip>
+                        </CardActions>
+                    </Card>
+                ))
+            )}
+        </Box>
+    );
+
+    // ---- Desktop Table View ----
+    const renderTableView = () => (
+        <Paper
+            elevation={1}
+            sx={{ overflow: 'auto', maxHeight: '70vh', borderRadius: 2 }}
+            ref={scrollRef}
+            onScroll={handleScroll}
+        >
+            <Table size="small" stickyHeader>
+                <TableHead>
+                    <TableRow>
+                        <TableCell />
+                        <TableCell align="center">User</TableCell>
+                        <TableCell>
+                            <TableSortLabel
+                                active={sortBy === 'trialGroupName'}
+                                direction={sortOrder}
+                                onClick={() => handleSort('trialGroupName')}
+                            >
+                                Trial Group
+                            </TableSortLabel>
+                        </TableCell>
+                        <TableCell>
+                            <TableSortLabel
+                                active={sortBy === 'threeDigitTrial'}
+                                direction={sortOrder}
+                                onClick={() => handleSort('threeDigitTrial')}
+                            >
+                                Three Digit Trial
+                            </TableSortLabel>
+                        </TableCell>
+                        <TableCell>
+                            <TableSortLabel
+                                active={sortBy === 'location'}
+                                direction={sortOrder}
+                                onClick={() => handleSort('location')}
+                            >
+                                Location
+                            </TableSortLabel>
+                        </TableCell>
+                        <TableCell align="center">Files</TableCell>
+                        <TableCell>Observation</TableCell>
+                        <TableCell>
+                            <TableSortLabel
+                                active={sortBy === 'trialDate'}
+                                direction={sortOrder}
+                                onClick={() => handleSort('trialDate')}
+                            >
+                                Trial Date & Time
+                            </TableSortLabel>
+                        </TableCell>
+                        <TableCell>Action</TableCell>
+                    </TableRow>
+                </TableHead>
+                <TableBody>
+                    {observations.length === 0 && loading ? (
+                        Array.from({ length: 5 }).map((_, i) => (
+                            <TableRow key={`skeleton-${i}`}>
+                                {Array.from({ length: 9 }).map((_, j) => (
+                                    <TableCell key={j}>
+                                        <Skeleton variant="text" />
+                                    </TableCell>
+                                ))}
+                            </TableRow>
+                        ))
+                    ) : observations.length === 0 && !loading ? (
+                        <TableRow>
+                            <TableCell colSpan={9}>
+                                <EmptyState
+                                    title="No observations found"
+                                    description={hasFilters
+                                        ? 'Try adjusting your filters.'
+                                        : 'No trial observations have been recorded yet.'}
+                                    actionLabel={hasFilters ? 'Clear Filters' : 'Create New'}
+                                    onAction={hasFilters ? clearAllFilters : onCreate}
+                                />
+                            </TableCell>
+                        </TableRow>
+                    ) : (
+                        observations.map((obs) => (
+                            <TableRow key={obs._id} hover>
+                                <TableCell>
+                                    <Chip
+                                        label={obs.status || '-'}
+                                        size="small"
+                                        color={obs.status === 'submitted' ? 'success' : 'default'}
+                                        variant={obs.status === 'submitted' ? 'filled' : 'outlined'}
+                                    />
+                                </TableCell>
+                                <TableCell align="center">
+                                    <Chip label={obs.user || '-'} size="small" variant="outlined" />
+                                </TableCell>
+                                <TableCell>{obs.trialGroupName || '-'}</TableCell>
+                                <TableCell>{obs.threeDigitTrial || '-'}</TableCell>
+                                <TableCell>
+                                    <Chip label={obs.location || '-'} size="small" color="primary" variant="outlined" />
+                                </TableCell>
+                                <TableCell align="center">
+                                    {getFileCount(obs) > 0 && (
+                                        <Tooltip
+                                            title={`${obs.images?.length || 0} img, ${obs.videos?.length || 0} vid, ${obs.processFiles?.length || 0} file`}
+                                        >
+                                            <PhotoLibrary fontSize="small" color="primary" />
+                                        </Tooltip>
+                                    )}
+                                </TableCell>
+                                <TableCell sx={{ maxWidth: 250, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    <Tooltip title={obs.observation || ''}>
+                                        <span>{obs.observation || '-'}</span>
+                                    </Tooltip>
+                                </TableCell>
+                                <TableCell>{formatDate(obs.trialDate)}</TableCell>
+                                <TableCell>
+                                    <Tooltip title="Edit">
+                                        <IconButton size="small" color="primary" onClick={() => onEdit(obs)}>
+                                            <Edit fontSize="small" />
+                                        </IconButton>
+                                    </Tooltip>
+                                    <Tooltip title="Delete">
+                                        <IconButton size="small" color="error" onClick={() => handleDeleteClick(obs)}>
+                                            <Delete fontSize="small" />
+                                        </IconButton>
+                                    </Tooltip>
+                                </TableCell>
+                            </TableRow>
+                        ))
+                    )}
+                </TableBody>
+            </Table>
+            {loading && (
+                <Box display="flex" justifyContent="center" p={2}>
+                    <CircularProgress size={24} />
+                </Box>
+            )}
+            {!hasMore && observations.length > 0 && !loading && (
+                <Box textAlign="center" p={1}>
+                    <Typography variant="caption" color="text.secondary">
+                        End of list
+                    </Typography>
+                </Box>
+            )}
+        </Paper>
+    );
+
     return (
         <Box>
             {/* Header */}
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                <Box display="flex" alignItems="center" gap={1.5}>
-                    <Typography variant="h5" color="text.primary">
+            <Box
+                display="flex"
+                justifyContent="space-between"
+                alignItems="center"
+                mb={2}
+                flexDirection={{ xs: 'column', sm: 'row' }}
+                gap={{ xs: 1, sm: 0 }}
+            >
+                <Box display="flex" alignItems="center" gap={1.5} flexWrap="wrap">
+                    <Typography variant={isMobile ? 'h6' : 'h5'} color="text.primary">
                         Trial Observations
                     </Typography>
                     {total > 0 && (
@@ -239,7 +519,14 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                         </span>
                     </Tooltip>
                 </Box>
-                <Button variant="contained" color="primary" onClick={onCreate} startIcon={<PhotoLibrary />}>
+                <Button
+                    variant="contained"
+                    color="primary"
+                    onClick={onCreate}
+                    startIcon={<Add />}
+                    fullWidth={isMobile}
+                    sx={{ maxWidth: { xs: '100%', sm: 'auto' } }}
+                >
                     Create New
                 </Button>
             </Box>
@@ -261,19 +548,21 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
 
             {/* Filter Bar */}
             <Paper elevation={1} sx={{ mb: 2, p: 2, borderRadius: 2 }}>
-                <Box display="flex" flexWrap="wrap" gap={2} alignItems="center">
-                    <TextField
-                        label="+/- Days"
-                        name="days"
-                        type="number"
-                        size="small"
-                        value={filters.days}
-                        onChange={handleFilterChange}
-                        sx={{ width: 120 }}
-                        InputProps={{
-                            startAdornment: <InputAdornment position="start">±</InputAdornment>,
-                        }}
-                    />
+                <Grid container spacing={2} alignItems="center">
+                    <Grid item xs={6} sm={4} md={2}>
+                        <TextField
+                            label="+/- Days"
+                            name="days"
+                            type="number"
+                            size="small"
+                            value={filters.days}
+                            onChange={handleFilterChange}
+                            fullWidth
+                            InputProps={{
+                                startAdornment: <InputAdornment position="start">±</InputAdornment>,
+                            }}
+                        />
+                    </Grid>
                     {[
                         { name: 'user', label: 'Search User' },
                         { name: 'trialGroup', label: 'Search Trial Group' },
@@ -281,172 +570,31 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                         { name: 'objective', label: 'Search Objective' },
                         { name: 'date', label: 'Search Date' },
                     ].map(({ name, label }) => (
-                        <TextField
-                            key={name}
-                            label={label}
-                            name={name}
-                            size="small"
-                            value={filters[name]}
-                            onChange={handleFilterChange}
-                            InputProps={{
-                                endAdornment: filters[name] && (
-                                    <InputAdornment position="end">
-                                        <IconButton size="small" onClick={() => clearFilter(name)}>
-                                            <Cancel fontSize="small" />
-                                        </IconButton>
-                                    </InputAdornment>
-                                ),
-                            }}
-                            sx={{ minWidth: 160 }}
-                        />
+                        <Grid item xs={6} sm={4} md={2} key={name}>
+                            <TextField
+                                label={label}
+                                name={name}
+                                size="small"
+                                value={filters[name]}
+                                onChange={handleFilterChange}
+                                fullWidth
+                                InputProps={{
+                                    endAdornment: filters[name] && (
+                                        <InputAdornment position="end">
+                                            <IconButton size="small" onClick={() => clearFilter(name)}>
+                                                <Cancel fontSize="small" />
+                                            </IconButton>
+                                        </InputAdornment>
+                                    ),
+                                }}
+                            />
+                        </Grid>
                     ))}
-                </Box>
+                </Grid>
             </Paper>
 
-            {/* Table */}
-            <Paper
-                elevation={1}
-                sx={{ overflow: 'auto', maxHeight: '70vh', borderRadius: 2 }}
-                ref={scrollRef}
-                onScroll={handleScroll}
-            >
-                <Table size="small" stickyHeader>
-                    <TableHead>
-                        <TableRow>
-                            <TableCell />
-                            <TableCell align="center">User</TableCell>
-                            <TableCell>
-                                <TableSortLabel
-                                    active={sortBy === 'trialGroupName'}
-                                    direction={sortOrder}
-                                    onClick={() => handleSort('trialGroupName')}
-                                >
-                                    Trial Group
-                                </TableSortLabel>
-                            </TableCell>
-                            <TableCell>
-                                <TableSortLabel
-                                    active={sortBy === 'threeDigitTrial'}
-                                    direction={sortOrder}
-                                    onClick={() => handleSort('threeDigitTrial')}
-                                >
-                                    Three Digit Trial
-                                </TableSortLabel>
-                            </TableCell>
-                            <TableCell>
-                                <TableSortLabel
-                                    active={sortBy === 'location'}
-                                    direction={sortOrder}
-                                    onClick={() => handleSort('location')}
-                                >
-                                    Location
-                                </TableSortLabel>
-                            </TableCell>
-                            <TableCell align="center">Files</TableCell>
-                            <TableCell>Observation</TableCell>
-                            <TableCell>
-                                <TableSortLabel
-                                    active={sortBy === 'trialDate'}
-                                    direction={sortOrder}
-                                    onClick={() => handleSort('trialDate')}
-                                >
-                                    Trial Date & Time
-                                </TableSortLabel>
-                            </TableCell>
-                            <TableCell>Action</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {observations.length === 0 && loading ? (
-                            // Skeleton loaders
-                            Array.from({ length: 5 }).map((_, i) => (
-                                <TableRow key={`skeleton-${i}`}>
-                                    {Array.from({ length: 9 }).map((_, j) => (
-                                        <TableCell key={j}>
-                                            <Skeleton variant="text" />
-                                        </TableCell>
-                                    ))}
-                                </TableRow>
-                            ))
-                        ) : observations.length === 0 && !loading ? (
-                            <TableRow>
-                                <TableCell colSpan={9}>
-                                    <EmptyState
-                                        title="No observations found"
-                                        description={Object.values(filters).some((f) => f)
-                                            ? 'Try adjusting your filters.'
-                                            : 'No trial observations have been recorded yet.'}
-                                        actionLabel={Object.values(filters).some((f) => f) ? 'Clear Filters' : 'Create New'}
-                                        onAction={Object.values(filters).some((f) => f)
-                                            ? () => setFilters({ days: '3', user: '', trialGroup: '', location: '', objective: '', date: '' })
-                                            : onCreate}
-                                    />
-                                </TableCell>
-                            </TableRow>
-                        ) : (
-                            observations.map((obs) => (
-                                <TableRow key={obs._id} hover>
-                                    <TableCell>
-                                        <Chip
-                                            label={obs.status || '-'}
-                                            size="small"
-                                            color={obs.status === 'submitted' ? 'success' : 'default'}
-                                            variant={obs.status === 'submitted' ? 'filled' : 'outlined'}
-                                        />
-                                    </TableCell>
-                                    <TableCell align="center">
-                                        <Chip label={obs.user || '-'} size="small" variant="outlined" />
-                                    </TableCell>
-                                    <TableCell>{obs.trialGroupName || '-'}</TableCell>
-                                    <TableCell>{obs.threeDigitTrial || '-'}</TableCell>
-                                    <TableCell>
-                                        <Chip label={obs.location || '-'} size="small" color="primary" variant="outlined" />
-                                    </TableCell>
-                                    <TableCell align="center">
-                                        {(obs.images?.length > 0 || obs.videos?.length > 0 || obs.processFiles?.length > 0) && (
-                                            <Tooltip
-                                                title={`${obs.images?.length || 0} img, ${obs.videos?.length || 0} vid, ${obs.processFiles?.length || 0} file`}
-                                            >
-                                                <PhotoLibrary fontSize="small" color="primary" />
-                                            </Tooltip>
-                                        )}
-                                    </TableCell>
-                                    <TableCell sx={{ maxWidth: 250, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                        <Tooltip title={obs.observation || ''}>
-                                            <span>{obs.observation || '-'}</span>
-                                        </Tooltip>
-                                    </TableCell>
-                                    <TableCell>{formatDate(obs.trialDate)}</TableCell>
-                                    <TableCell>
-                                        <Tooltip title="Edit">
-                                            <IconButton size="small" color="primary" onClick={() => onEdit(obs)}>
-                                                <Edit fontSize="small" />
-                                            </IconButton>
-                                        </Tooltip>
-                                        <Tooltip title="Delete">
-                                            <IconButton size="small" color="error" onClick={() => handleDeleteClick(obs)}>
-                                                <Delete fontSize="small" />
-                                            </IconButton>
-                                        </Tooltip>
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-                {loading && (
-                    <Box display="flex" justifyContent="center" p={2}>
-                        <CircularProgress size={24} />
-                    </Box>
-                )}
-                {!hasMore && observations.length > 0 && !loading && (
-                    <Box textAlign="center" p={1}>
-                        <Typography variant="caption" color="text.secondary">
-                            End of list
-                        </Typography>
-                    </Box>
-                )}
-            </Paper>
+            {/* Content: Cards on mobile/tablet, Table on desktop */}
+            {isMobile || isTablet ? renderCardView() : renderTableView()}
 
             {/* Delete Confirmation */}
             <ConfirmDialog

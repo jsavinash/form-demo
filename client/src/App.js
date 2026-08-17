@@ -66,7 +66,7 @@ function App() {
             />
 
             {/* Main Content */}
-            <Box component="main" sx={{ pt: 10, px: 3, pb: 4 }}>
+            <Box component="main" sx={{ pt: { xs: 8, sm: 10 }, px: { xs: 1.5, sm: 2, md: 3 }, pb: 4 }}>
                 {!isOnline && (
                     <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
                         You are offline. Submit will save locally and auto-sync when connection is restored.

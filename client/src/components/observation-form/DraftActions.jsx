@@ -44,7 +44,7 @@ const DraftActions = ({ formData, onDraftLoaded, onError, onSuccess }) => {
     };
 
     return (
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box sx={{ display: 'flex', gap: 1, flexDirection: { xs: 'row', sm: 'row' }, width: '100%' }}>
             <Button
                 onClick={handleSaveDraft}
                 color="info"
@@ -53,6 +53,7 @@ const DraftActions = ({ formData, onDraftLoaded, onError, onSuccess }) => {
                 size="small"
                 disabled={savingDraft}
                 title="Save all entered data (including files) to localStorage and download as JSON"
+                sx={{ flex: { xs: 1, sm: 'none' } }}
             >
                 Save Draft
             </Button>
@@ -64,6 +65,7 @@ const DraftActions = ({ formData, onDraftLoaded, onError, onSuccess }) => {
                 variant="outlined"
                 size="small"
                 title="Load a previously saved draft JSON file"
+                sx={{ flex: { xs: 1, sm: 'none' } }}
             >
                 Load Draft
             </Button>

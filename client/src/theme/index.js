@@ -63,7 +63,7 @@ const getDesignTokens = (mode) => ({
         },
     },
     shape: {
-        roundness: 12,
+        borderRadius: 12,
     },
     components: {
         MuiCssBaseline: {
@@ -100,6 +100,10 @@ const getDesignTokens = (mode) => ({
                 root: {
                     borderRadius: 8,
                     padding: '8px 16px',
+                    '@media (max-width: 600px)': {
+                        padding: '6px 12px',
+                        fontSize: '0.8125rem',
+                    },
                 },
                 contained: {
                     boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
@@ -144,6 +148,9 @@ const getDesignTokens = (mode) => ({
             styleOverrides: {
                 root: {
                     padding: '10px 14px',
+                    '@media (max-width: 600px)': {
+                        padding: '8px 10px',
+                    },
                 },
                 head: {
                     fontWeight: 700,
@@ -173,6 +180,39 @@ const getDesignTokens = (mode) => ({
                 tooltip: {
                     fontSize: '0.8rem',
                     fontWeight: 500,
+                },
+            },
+        },
+        MuiDialog: {
+            styleOverrides: {
+                paper: {
+                    '@media (max-width: 600px)': {
+                        margin: 8,
+                        maxWidth: 'calc(100% - 16px) !important',
+                    },
+                },
+            },
+        },
+        MuiDialogActions: {
+            styleOverrides: {
+                root: {
+                    '@media (max-width: 600px)': {
+                        flexDirection: 'column',
+                        alignItems: 'stretch',
+                        gap: 8,
+                        '& .MuiButton-root': {
+                            width: '100%',
+                        },
+                    },
+                },
+            },
+        },
+        MuiAutocomplete: {
+            styleOverrides: {
+                root: {
+                    '& .MuiOutlinedInput-root': {
+                        borderRadius: 8,
+                    },
                 },
             },
         },

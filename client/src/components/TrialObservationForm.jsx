@@ -13,6 +13,8 @@ import {
     Grid,
     IconButton,
     CircularProgress,
+    useMediaQuery,
+    useTheme,
 } from '@mui/material';
 import { Cancel, CloudSync, Close } from '@mui/icons-material';
 import { trialGroupsApi, observationsApi } from '../services/api';
@@ -63,6 +65,8 @@ const TrialObservationForm = ({ open, onClose, onSaved, editingObservation }) =>
     const [saving, setSaving] = useState(false);
     const isOnline = useOnlineStatus();
     const { showNotification } = useNotification();
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     // ---- Fetch trial groups on mount ----
     useEffect(() => {
@@ -279,6 +283,7 @@ const TrialObservationForm = ({ open, onClose, onSaved, editingObservation }) =>
             onClose={handleClose}
             maxWidth="lg"
             fullWidth
+            fullScreen={isMobile}
             scroll="paper"
         >
             {/* Dialog Title */}
@@ -441,14 +446,26 @@ const TrialObservationForm = ({ open, onClose, onSaved, editingObservation }) =>
                 </Grid>
             </DialogContent>
 
-            <DialogActions sx={{ p: 2, justifyContent: 'space-between', borderTop: '1px solid', borderColor: 'divider' }}>
-                <DraftActions
-                    formData={form}
-                    onDraftLoaded={handleDraftLoaded}
-                    onError={(msg) => showNotification(msg, 'error')}
-                    onSuccess={(msg) => showNotification(msg, 'success')}
-                />
-                <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <DialogActions
+                sx={{
+                    p: 2,
+                    justifyContent: 'space-between',
+                    borderTop: '1px solid',
+                    borderColor: 'divider',
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    alignItems: { xs: 'stretch', sm: 'center' },
+                    gap: { xs: 1, sm: 0 },
+                }}
+            >
+                <Box sx={{ width: { xs: '100%', sm: 'auto' } }}>
+                    <DraftActions
+                        formData={form}
+                        onDraftLoaded={handleDraftLoaded}
+                        onError={(msg) => showNotification(msg, 'error')}
+                        onSuccess={(msg) => showNotification(msg, 'success')}
+                    />
+                </Box>
+                <Box sx={{ display: 'flex', gap: 1.5, width: { xs: '100%', sm: 'auto' } }}>
                     <Button
                         onClick={handleClose}
                         color="inherit"
@@ -456,6 +473,7 @@ const TrialObservationForm = ({ open, onClose, onSaved, editingObservation }) =>
                         variant="outlined"
                         disabled={saving}
                         size="small"
+                        sx={{ flex: { xs: 1, sm: 'none' } }}
                     >
                         Cancel
                     </Button>
@@ -465,6 +483,7 @@ const TrialObservationForm = ({ open, onClose, onSaved, editingObservation }) =>
                         color="primary"
                         disabled={saving}
                         startIcon={saving ? <CircularProgress size={20} /> : <CloudSync />}
+                        sx={{ flex: { xs: 1, sm: 'none' } }}
                     >
                         {saving ? 'Submitting...' : editingObservation ? 'Update' : 'Submit'}
                     </Button>

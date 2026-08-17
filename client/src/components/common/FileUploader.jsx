@@ -230,7 +230,8 @@ const FileUploader = ({ type = 'images', value = [], onChange, showPreview = tru
                                 backgroundColor: 'action.hover',
                                 border: '1px solid',
                                 borderColor: 'divider',
-                                maxWidth: 120,
+                                maxWidth: { xs: '100%', sm: 120 },
+                                width: { xs: '100%', sm: 'auto' },
                             }}
                         >
                             {renderPreview(file)}
@@ -239,7 +240,7 @@ const FileUploader = ({ type = 'images', value = [], onChange, showPreview = tru
                                 size="small"
                                 onDelete={() => removeFile(idx)}
                                 sx={{
-                                    maxWidth: 120,
+                                    maxWidth: { xs: '100%', sm: 120 },
                                     '& .MuiChip-label': {
                                         overflow: 'hidden',
                                         textOverflow: 'ellipsis',
