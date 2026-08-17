@@ -6,11 +6,12 @@ import AppHeader from './components/layout/AppHeader';
 import useOnlineStatus from './hooks/useOnlineStatus';
 import { authApi } from './services/api';
 import { getQueueCount } from './services/offlineQueue';
+import { User } from './types';
 
 function App() {
     const [formOpen, setFormOpen] = useState(false);
-    const [editingObservation, setEditingObservation] = useState(null);
-    const [currentUser] = useState(() => {
+    const [editingObservation, setEditingObservation] = useState<any>(null);
+    const [currentUser] = useState<User>(() => {
         return (
             authApi.getCurrentUser() || {
                 name: 'Avinash',
@@ -36,7 +37,7 @@ function App() {
         setFormOpen(true);
     };
 
-    const handleEdit = (observation) => {
+    const handleEdit = (observation: any) => {
         setEditingObservation(observation);
         setFormOpen(true);
     };

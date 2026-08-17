@@ -5,7 +5,15 @@ import { Inbox } from '@mui/icons-material';
 /**
  * EmptyState - Visual placeholder for when there's no data
  */
-const EmptyState = ({
+interface EmptyStateProps {
+    title?: string;
+    description?: string;
+    actionLabel?: string;
+    onAction?: () => void;
+    icon?: React.ElementType;
+}
+
+const EmptyState: React.FC<EmptyStateProps> = ({
     title = 'No data found',
     description = 'There are no records to display.',
     actionLabel,
@@ -44,7 +52,12 @@ const EmptyState = ({
                 {description}
             </Typography>
             {actionLabel && onAction && (
-                <Button variant="contained" color="primary" startIcon={Icon === Inbox ? null : <Icon />} onClick={onAction}>
+                <Button
+                    variant="contained"
+                    color="primary"
+                    startIcon={Icon === Inbox ? null : <Icon />}
+                    onClick={onAction}
+                >
                     {actionLabel}
                 </Button>
             )}

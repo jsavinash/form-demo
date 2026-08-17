@@ -1,18 +1,30 @@
 import React from 'react';
 import { TextField, Grid, InputAdornment, IconButton, Tooltip, Box } from '@mui/material';
 import { Dialpad } from '@mui/icons-material';
+import { Measurements } from '../../types';
 
 /**
  * LabMeasurements - All measurement input fields for the observation form
  * Extracted from TrialObservationForm for reusability
  */
-const LabMeasurements = ({ measurements, onChange }) => {
-    const handleChange = (e) => {
+interface LabMeasurementsProps {
+    measurements: Measurements;
+    onChange: (name: string, value: string) => void;
+}
+
+const LabMeasurements: React.FC<LabMeasurementsProps> = ({ measurements, onChange }) => {
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
         onChange(name, value);
     };
 
-    const measurementFields = [
+    interface MeasurementField {
+        name: keyof Measurements;
+        label: string;
+        type: string;
+    }
+
+    const measurementFields: MeasurementField[] = [
         { name: 'waterActivity', label: 'Water Activity', type: 'number' },
         { name: 'uncoatedBushelWt', label: 'Uncoated Bushel Wt', type: 'number' },
         { name: 'coatedBushelWt', label: 'Coated Bushel Wt', type: 'number' },
@@ -21,11 +33,11 @@ const LabMeasurements = ({ measurements, onChange }) => {
         { name: 'fat', label: 'Fat', type: 'number' },
     ];
 
-    const renderTextField = ({ name, label, type }) => (
-        <Grid item xs={12} md={6} key={name}>
+    const renderTextField = ({ name, label, type }: MeasurementField) => (
+        <Grid item xs={12} md={6} key={name as string}>
             <TextField
                 label={label}
-                name={name}
+                name={name as string}
                 type={type}
                 value={measurements[name] ?? ''}
                 onChange={handleChange}

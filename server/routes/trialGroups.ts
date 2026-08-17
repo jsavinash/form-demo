@@ -1,9 +1,10 @@
-const express = require('express');
-const router = express.Router();
-const TrialGroup = require('../models/TrialGroup');
+import { Router, Request, Response, NextFunction } from 'express';
+import TrialGroup, { ITrialGroup } from '../models/TrialGroup';
+
+const router = Router();
 
 // GET /api/trial-groups - list all trial groups
-router.get('/', async (req, res, next) => {
+router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     try {
         const groups = await TrialGroup.find().sort({ name: 1 });
         res.json(groups);
@@ -13,7 +14,7 @@ router.get('/', async (req, res, next) => {
 });
 
 // GET /api/trial-groups/:id - get single trial group
-router.get('/:id', async (req, res, next) => {
+router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
     try {
         const group = await TrialGroup.findById(req.params.id);
         if (!group) {
@@ -26,7 +27,7 @@ router.get('/:id', async (req, res, next) => {
 });
 
 // GET /api/trial-groups/:id/trials - get trials for a group
-router.get('/:id/trials', async (req, res, next) => {
+router.get('/:id/trials', async (req: Request, res: Response, next: NextFunction) => {
     try {
         const group = await TrialGroup.findById(req.params.id);
         if (!group) {
@@ -39,7 +40,7 @@ router.get('/:id/trials', async (req, res, next) => {
 });
 
 // POST /api/trial-groups - create trial group
-router.post('/', async (req, res, next) => {
+router.post('/', async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { name, objective, trials } = req.body;
         const group = new TrialGroup({
@@ -56,7 +57,7 @@ router.post('/', async (req, res, next) => {
 });
 
 // PUT /api/trial-groups/:id - update trial group
-router.put('/:id', async (req, res, next) => {
+router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
     try {
         const group = await TrialGroup.findByIdAndUpdate(
             req.params.id,
@@ -73,7 +74,7 @@ router.put('/:id', async (req, res, next) => {
 });
 
 // DELETE /api/trial-groups/:id - delete trial group
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {
     try {
         const group = await TrialGroup.findByIdAndDelete(req.params.id);
         if (!group) {
@@ -85,4 +86,4 @@ router.delete('/:id', async (req, res, next) => {
     }
 });
 
-module.exports = router;
+export default router;

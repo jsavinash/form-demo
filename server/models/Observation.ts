@@ -1,17 +1,58 @@
-const mongoose = require('mongoose');
+import { Schema, model, Document, Types } from 'mongoose';
 
-const fileSchema = new mongoose.Schema(
+export interface IFile {
+    filename: string;
+    originalName: string;
+    path: string;
+    size: number;
+    mimeType: string;
+}
+
+export interface IMeasurements {
+    waterActivity?: number;
+    uncoatedBushelWt?: number;
+    coatedBushelWt?: number;
+    protein?: number;
+    moisture?: number;
+    fat?: number;
+    pfg?: string;
+    hammermillScreen?: string;
+    d10?: number;
+    d50?: number;
+    d90?: number;
+    mofCalc?: number;
+    mofRotap?: number;
+}
+
+export interface IObservation extends Document {
+    user: string;
+    trialGroupId: Types.ObjectId;
+    trialGroupName?: string;
+    threeDigitTrial?: string;
+    location: string;
+    observation?: string;
+    images: IFile[];
+    videos: IFile[];
+    processFiles: IFile[];
+    measurements: IMeasurements;
+    trialDate: Date;
+    status: 'draft' | 'submitted';
+    clientId?: string;
+    createdBy: string;
+}
+
+const fileSchema = new Schema<IFile>(
     {
-        filename: String,
-        originalName: String,
-        path: String,
-        size: Number,
-        mimeType: String,
+        filename: { type: String, required: true },
+        originalName: { type: String, required: true },
+        path: { type: String, required: true },
+        size: { type: Number, required: true },
+        mimeType: { type: String, required: true },
     },
     { _id: false }
 );
 
-const observationSchema = new mongoose.Schema(
+const observationSchema = new Schema<IObservation>(
     {
         user: {
             type: String,
@@ -19,7 +60,7 @@ const observationSchema = new mongoose.Schema(
             trim: true,
         },
         trialGroupId: {
-            type: mongoose.Schema.Types.ObjectId,
+            type: Schema.Types.ObjectId,
             ref: 'TrialGroup',
             required: true,
         },
@@ -97,4 +138,4 @@ observationSchema.index({ user: 1 });
 observationSchema.index({ trialGroupName: 1 });
 observationSchema.index({ location: 1 });
 
-module.exports = mongoose.model('Observation', observationSchema);
+export default model<IObservation>('Observation', observationSchema);

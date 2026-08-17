@@ -12,8 +12,18 @@ import {
     AttachFile,
     CloudUpload,
 } from '@mui/icons-material';
+import { FileUploadType } from '../../types';
 
-const FILE_CONFIGS = {
+interface FileConfig {
+    label: string;
+    icon: React.ReactNode;
+    accept: string;
+    maxSize: number;
+    multiple: boolean;
+    maxFiles: number;
+}
+
+const FILE_CONFIGS: Record<FileUploadType, FileConfig> = {
     images: {
         label: 'Add Images',
         icon: <AddPhotoAlternate />,
@@ -40,14 +50,26 @@ const FILE_CONFIGS = {
     },
 };
 
-const FileUploader = ({ type = 'images', value = [], onChange, showPreview = true }) => {
+interface FileUploaderProps {
+    type?: FileUploadType;
+    value?: any[];
+    onChange: (files: any[]) => void;
+    showPreview?: boolean;
+}
+
+const FileUploader: React.FC<FileUploaderProps> = ({
+    type = 'images',
+    value = [],
+    onChange,
+    showPreview = true,
+}) => {
     const theme = useTheme();
     const config = FILE_CONFIGS[type];
     const [error, setError] = useState('');
     const [isDragging, setIsDragging] = useState(false);
-    const fileInputRef = useRef(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const handleFileSelect = (selectedFiles) => {
+    const handleFileSelect = (selectedFiles: FileList | File[]) => {
         const files = Array.from(selectedFiles);
         setError('');
 
@@ -73,7 +95,7 @@ const FileUploader = ({ type = 'images', value = [], onChange, showPreview = tru
     };
 
     const onDrop = useCallback(
-        (e) => {
+        (e: React.DragEvent) => {
             e.preventDefault();
             e.stopPropagation();
             setIsDragging(false);
@@ -86,7 +108,7 @@ const FileUploader = ({ type = 'images', value = [], onChange, showPreview = tru
     );
 
     const onDragOver = useCallback(
-        (e) => {
+        (e: React.DragEvent) => {
             e.preventDefault();
             e.stopPropagation();
             if (!isDragging) {
@@ -96,7 +118,7 @@ const FileUploader = ({ type = 'images', value = [], onChange, showPreview = tru
         [isDragging]
     );
 
-    const onDragLeave = useCallback((e) => {
+    const onDragLeave = useCallback((e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(false);
@@ -106,7 +128,7 @@ const FileUploader = ({ type = 'images', value = [], onChange, showPreview = tru
         fileInputRef.current?.click();
     };
 
-    const removeFile = (index) => {
+    const removeFile = (index: number) => {
         const newFiles = value.filter((_, i) => i !== index);
         onChange(newFiles);
     };
@@ -115,7 +137,7 @@ const FileUploader = ({ type = 'images', value = [], onChange, showPreview = tru
         onChange([]);
     };
 
-    const renderPreview = (file) => {
+    const renderPreview = (file: any) => {
         const isImage = file.type?.startsWith('image/');
         const isVideo = file.type?.startsWith('video/');
 
@@ -139,7 +161,7 @@ const FileUploader = ({ type = 'images', value = [], onChange, showPreview = tru
                         border: '1px solid',
                         borderColor: 'divider',
                     }}
-                    onLoad={(e) => URL.revokeObjectURL(e.target.src)}
+                    onLoad={(e) => URL.revokeObjectURL(e.currentTarget.src)}
                 />
             );
         }
@@ -153,7 +175,7 @@ const FileUploader = ({ type = 'images', value = [], onChange, showPreview = tru
                     src={previewUrl}
                     controls
                     sx={{ width: 64, height: 64, borderRadius: 1, objectFit: 'cover' }}
-                    onLoadedData={(e) => URL.revokeObjectURL(e.target.src)}
+                    onLoadedData={(e) => URL.revokeObjectURL(e.currentTarget.src)}
                 />
             );
         }
@@ -161,7 +183,7 @@ const FileUploader = ({ type = 'images', value = [], onChange, showPreview = tru
         return <AttachFile sx={{ fontSize: 32, color: 'text.secondary' }} />;
     };
 
-    const formatFileSize = (bytes) => {
+    const formatFileSize = (bytes?: number) => {
         if (!bytes) return '';
         if (bytes < 1024) return `${bytes} B`;
         if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -194,7 +216,9 @@ const FileUploader = ({ type = 'images', value = [], onChange, showPreview = tru
                     accept={config.accept}
                     multiple={config.multiple}
                     onChange={(e) => {
-                        handleFileSelect(e.target.files);
+                        if (e.target.files) {
+                            handleFileSelect(e.target.files);
+                        }
                         e.target.value = '';
                     }}
                 />

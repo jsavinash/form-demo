@@ -1,15 +1,33 @@
 import React, { useRef, useState } from 'react';
 import { Box, Button, CircularProgress } from '@mui/material';
 import { Save, Upload } from '@mui/icons-material';
-import { saveDraftToStorage, downloadDraft, parseDraftFile, buildDraft, restoreDraft } from '../../services/draftService';
+import {
+    saveDraftToStorage,
+    downloadDraft,
+    parseDraftFile,
+    buildDraft,
+    restoreDraft,
+} from '../../services/draftService';
 
 /**
  * DraftActions - Save draft as JSON, load draft from JSON file
  * Uses buildDraft() to properly serialize File objects (including base64 content)
  * and restoreDraft() to convert them back to real File objects on load.
  */
-const DraftActions = ({ formData, onDraftLoaded, onError, onSuccess }) => {
-    const loadDraftInputRef = useRef(null);
+interface DraftActionsProps {
+    formData: any;
+    onDraftLoaded: (draft: any) => void;
+    onError?: (message: string) => void;
+    onSuccess?: (message: string) => void;
+}
+
+const DraftActions: React.FC<DraftActionsProps> = ({
+    formData,
+    onDraftLoaded,
+    onError,
+    onSuccess,
+}) => {
+    const loadDraftInputRef = useRef<HTMLInputElement>(null);
     const [savingDraft, setSavingDraft] = useState(false);
 
     const handleSaveDraft = async () => {
@@ -19,7 +37,7 @@ const DraftActions = ({ formData, onDraftLoaded, onError, onSuccess }) => {
             saveDraftToStorage(draftData);
             downloadDraft(draftData);
             onSuccess && onSuccess('Draft saved successfully. A JSON file has been downloaded.');
-        } catch (err) {
+        } catch (err: any) {
             console.error('Failed to save draft:', err);
             onError && onError('Failed to save draft: ' + err.message);
         } finally {
@@ -27,7 +45,7 @@ const DraftActions = ({ formData, onDraftLoaded, onError, onSuccess }) => {
         }
     };
 
-    const handleLoadDraft = async (e) => {
+    const handleLoadDraft = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
 
@@ -36,7 +54,7 @@ const DraftActions = ({ formData, onDraftLoaded, onError, onSuccess }) => {
             const restored = restoreDraft(draft);
             onDraftLoaded(restored);
             onSuccess && onSuccess('Draft loaded successfully.');
-        } catch (err) {
+        } catch (err: any) {
             onError && onError('Failed to load draft: ' + err.message);
         } finally {
             e.target.value = '';

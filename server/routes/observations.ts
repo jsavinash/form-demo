@@ -1,13 +1,15 @@
-const express = require('express');
-const router = express.Router();
-const Observation = require('../models/Observation');
-const TrialGroup = require('../models/TrialGroup');
-const upload = require('../middleware/upload');
+import { Router, Request, Response, NextFunction } from 'express';
+import Observation, { IObservation, IFile, IMeasurements } from '../models/Observation';
+import TrialGroup, { ITrialGroup } from '../models/TrialGroup';
+import upload from '../middleware/upload';
+
+const router = Router();
 
 // Helper to map uploaded files to file schema
-const mapFiles = (files, fieldname) => {
+const mapFiles = (files: any, fieldname: string): IFile[] => {
     if (!files || !files[fieldname]) return [];
-    return files[fieldname].map((f) => ({
+    const fileArray: Express.Multer.File[] = files[fieldname];
+    return fileArray.map((f: Express.Multer.File) => ({
         filename: f.filename,
         originalName: f.originalname,
         path: `/uploads/${fieldname === 'processFiles' ? 'process' : fieldname}/${f.filename}`,
@@ -17,7 +19,7 @@ const mapFiles = (files, fieldname) => {
 };
 
 // GET /api/observations - list with filters & pagination (infinite scroll)
-router.get('/', async (req, res, next) => {
+router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     try {
         const {
             days,
@@ -26,17 +28,17 @@ router.get('/', async (req, res, next) => {
             location,
             objective,
             date,
-            page = 1,
-            limit = 20,
+            page = '1',
+            limit = '20',
             sortBy = 'trialDate',
             sortOrder = 'desc',
         } = req.query;
 
-        const filter = {};
+        const filter: any = {};
 
         // Date range filter (+/- days)
         if (days) {
-            const numDays = parseInt(days);
+            const numDays = parseInt(days as string);
             const fromDate = new Date();
             fromDate.setDate(fromDate.getDate() - numDays);
             filter.trialDate = { $gte: fromDate };
@@ -57,28 +59,28 @@ router.get('/', async (req, res, next) => {
         if (objective) {
             // Find trial groups matching the objective, then filter by their IDs
             const matchingGroups = await TrialGroup.find({
-                objective: { $regex: objective, $options: 'i' },
+                objective: { $regex: objective as string, $options: 'i' },
             }).select('_id');
             const groupIds = matchingGroups.map((g) => g._id);
             filter.trialGroupId = { $in: groupIds };
         }
 
         if (date) {
-            const searchDate = new Date(date);
+            const searchDate = new Date(date as string);
             const nextDay = new Date(searchDate);
             nextDay.setDate(nextDay.getDate() + 1);
             filter.trialDate = { $gte: searchDate, $lt: nextDay };
         }
 
-        const skip = (parseInt(page) - 1) * parseInt(limit);
-        const sort = {};
-        sort[sortBy] = sortOrder === 'asc' ? 1 : -1;
+        const skip = (parseInt(page as string) - 1) * parseInt(limit as string);
+        const sort: any = {};
+        sort[sortBy as string] = sortOrder === 'asc' ? 1 : -1;
 
         const [observations, total] = await Promise.all([
             Observation.find(filter)
                 .sort(sort)
                 .skip(skip)
-                .limit(parseInt(limit))
+                .limit(parseInt(limit as string))
                 .populate('trialGroupId', 'name objective'),
             Observation.countDocuments(filter),
         ]);
@@ -86,8 +88,8 @@ router.get('/', async (req, res, next) => {
         res.json({
             data: observations,
             total,
-            page: parseInt(page),
-            limit: parseInt(limit),
+            page: parseInt(page as string),
+            limit: parseInt(limit as string),
             hasMore: skip + observations.length < total,
         });
     } catch (err) {
@@ -96,7 +98,7 @@ router.get('/', async (req, res, next) => {
 });
 
 // GET /api/observations/:id - get single observation
-router.get('/:id', async (req, res, next) => {
+router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
     try {
         const observation = await Observation.findById(req.params.id).populate(
             'trialGroupId',
@@ -119,12 +121,12 @@ router.post(
         { name: 'videos', maxCount: 1 },
         { name: 'processFiles', maxCount: 5 },
     ]),
-    async (req, res, next) => {
+    async (req: Request, res: Response, next: NextFunction) => {
         try {
             const body = req.body;
 
             // Parse measurements if sent as JSON string
-            let measurements = {};
+            let measurements: any = {};
             if (body.measurements) {
                 try {
                     measurements =
@@ -169,11 +171,11 @@ router.put(
         { name: 'videos', maxCount: 1 },
         { name: 'processFiles', maxCount: 5 },
     ]),
-    async (req, res, next) => {
+    async (req: Request, res: Response, next: NextFunction) => {
         try {
             const body = req.body;
 
-            let measurements = {};
+            let measurements: any = {};
             if (body.measurements) {
                 try {
                     measurements =
@@ -185,7 +187,7 @@ router.put(
                 }
             }
 
-            const updateData = {
+            const updateData: any = {
                 user: body.user,
                 trialGroupId: body.trialGroupId,
                 trialGroupName: body.trialGroupName,
@@ -223,7 +225,7 @@ router.put(
 );
 
 // DELETE /api/observations/:id - delete observation
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {
     try {
         const observation = await Observation.findByIdAndDelete(req.params.id);
         if (!observation) {
@@ -243,17 +245,17 @@ router.post(
         { name: 'videos', maxCount: 1 },
         { name: 'processFiles', maxCount: 5 },
     ]),
-    async (req, res, next) => {
+    async (req: Request, res: Response, next: NextFunction) => {
         try {
             const body = req.body;
-            const results = [];
+            const results: any[] = [];
 
             // Handle single or array of observations
             const items = Array.isArray(body) ? body : [body];
 
             for (const item of items) {
                 try {
-                    let measurements = {};
+                    let measurements: any = {};
                     if (item.measurements) {
                         try {
                             measurements =
@@ -306,7 +308,7 @@ router.post(
                         await newObs.save();
                         results.push({ clientId: item.clientId, status: 'created', data: newObs });
                     }
-                } catch (itemErr) {
+                } catch (itemErr: any) {
                     results.push({
                         clientId: item.clientId,
                         status: 'error',
@@ -322,4 +324,4 @@ router.post(
     }
 );
 
-module.exports = router;
+export default router;

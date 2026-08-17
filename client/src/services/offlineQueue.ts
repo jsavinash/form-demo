@@ -1,9 +1,10 @@
 // Offline queue service using localStorage for persistence
 // Stores pending observations when offline and syncs when back online
+import { OfflineQueueItem } from '../types';
 
 const QUEUE_KEY = 'trial_observation_offline_queue';
 
-export const getOfflineQueue = () => {
+export const getOfflineQueue = (): OfflineQueueItem[] => {
     try {
         const data = localStorage.getItem(QUEUE_KEY);
         return data ? JSON.parse(data) : [];
@@ -13,10 +14,10 @@ export const getOfflineQueue = () => {
     }
 };
 
-export const addToOfflineQueue = (observation) => {
+export const addToOfflineQueue = (observation: any): OfflineQueueItem | null => {
     try {
         const queue = getOfflineQueue();
-        const entry = {
+        const entry: OfflineQueueItem = {
             ...observation,
             _queuedAt: new Date().toISOString(),
             _syncStatus: 'pending',
@@ -30,7 +31,7 @@ export const addToOfflineQueue = (observation) => {
     }
 };
 
-export const removeFromOfflineQueue = (clientId) => {
+export const removeFromOfflineQueue = (clientId: string): OfflineQueueItem[] => {
     try {
         const queue = getOfflineQueue();
         const filtered = queue.filter((item) => item.clientId !== clientId);
@@ -42,7 +43,7 @@ export const removeFromOfflineQueue = (clientId) => {
     }
 };
 
-export const updateQueueItemStatus = (clientId, status) => {
+export const updateQueueItemStatus = (clientId: string, status: string): OfflineQueueItem[] => {
     try {
         const queue = getOfflineQueue();
         const updated = queue.map((item) =>
@@ -56,12 +57,12 @@ export const updateQueueItemStatus = (clientId, status) => {
     }
 };
 
-export const getPendingQueueItems = () => {
+export const getPendingQueueItems = (): OfflineQueueItem[] => {
     return getOfflineQueue().filter((item) => item._syncStatus === 'pending');
 };
 
-export const clearOfflineQueue = () => {
+export const clearOfflineQueue = (): void => {
     localStorage.removeItem(QUEUE_KEY);
 };
 
-export const getQueueCount = () => getOfflineQueue().length;
+export const getQueueCount = (): number => getOfflineQueue().length;

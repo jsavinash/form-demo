@@ -1,43 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-    Paper,
-    Table,
-    TableHead,
-    TableBody,
-    TableRow,
-    TableCell,
-    TextField,
-    IconButton,
-    Button,
-    Box,
-    Typography,
-    Chip,
-    CircularProgress,
-    InputAdornment,
-    LinearProgress,
-    Tooltip,
-    TableSortLabel,
-    Skeleton,
-    Card,
-    CardContent,
-    CardActions,
-    Divider,
-    useMediaQuery,
-    useTheme,
-    Grid,
+    Paper, Table, TableHead, TableBody, TableRow, TableCell,
+    TextField, IconButton, Button, Box, Typography, Chip, CircularProgress,
+    InputAdornment, LinearProgress, Tooltip, TableSortLabel, Skeleton,
+    Card, CardContent, CardActions, Divider, useMediaQuery, useTheme, Grid,
 } from '@mui/material';
 import {
-    Cancel,
-    Edit,
-    Delete,
-    CloudOff,
-    PhotoLibrary,
-    Refresh,
-    Add,
-    LocationOn,
-    Person,
-    CalendarToday,
-    Description,
+    Cancel, Edit, Delete, CloudOff, PhotoLibrary, Refresh, Add,
+    LocationOn, Person, CalendarToday, Description,
 } from '@mui/icons-material';
 import { observationsApi } from '../services/api';
 import { getPendingQueueItems, getQueueCount, removeFromOfflineQueue } from '../services/offlineQueue';
@@ -46,39 +16,39 @@ import useOnlineStatus from '../hooks/useOnlineStatus';
 import { useNotification } from '../context/NotificationContext';
 import EmptyState from './common/EmptyState';
 import ConfirmDialog from './common/ConfirmDialog';
+import { Observation } from '../types';
 
-const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
-    const [observations, setObservations] = useState([]);
-    const [filters, setFilters] = useState({
-        days: '3',
-        user: '',
-        trialGroup: '',
-        location: '',
-        objective: '',
-        date: '',
+interface TrialObservationListProps {
+    onEdit: (observation: Observation) => void;
+    onCreate: () => void;
+    reloadKey: number;
+}
+
+const TrialObservationList: React.FC<TrialObservationListProps> = ({ onEdit, onCreate, reloadKey }) => {
+    const [observations, setObservations] = useState<Observation[]>([]);
+    const [filters, setFilters] = useState<any>({
+        days: '3', user: '', trialGroup: '', location: '', objective: '', date: '',
     });
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const [hasMore, setHasMore] = useState(true);
     const [total, setTotal] = useState(0);
     const [sortBy, setSortBy] = useState('trialDate');
-    const [sortOrder, setSortOrder] = useState('desc');
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
     const [pendingCount, setPendingCount] = useState(0);
     const [syncing, setSyncing] = useState(false);
-    const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deleteTarget, setDeleteTarget] = useState<Observation | null>(null);
     const isOnline = useOnlineStatus();
     const { showNotification } = useNotification();
-    const scrollRef = useRef(null);
+    const scrollRef = useRef<HTMLDivElement>(null);
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const isTablet = useMediaQuery(theme.breakpoints.between('sm', 'md'));
 
-    // ---- Fetch observations ----
     const fetchObservations = useCallback(
         async (reset = false) => {
             if (loading) return;
             setLoading(true);
-
             const nextPage = reset ? 1 : page;
             const params = {
                 page: nextPage,
@@ -92,7 +62,6 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                 sortBy,
                 sortOrder,
             };
-
             try {
                 const data = await observationsApi.getAll(params);
                 if (reset) {
@@ -114,36 +83,30 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
         [page, filters, sortBy, sortOrder, loading]
     );
 
-    // ---- Initial load + reload on filter/sort change ----
     useEffect(() => {
         setPage(1);
         fetchObservations(true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [JSON.stringify(filters), sortBy, sortOrder, reloadKey]);
 
-    // ---- Pending offline queue count ----
     useEffect(() => {
         setPendingCount(getQueueCount());
     }, [isOnline, reloadKey]);
 
-    // ---- Sync pending offline observations when back online ----
     const syncOfflineData = useCallback(async () => {
         const pending = getPendingQueueItems();
         if (pending.length === 0) return;
-
         setSyncing(true);
         try {
             const result = await observationsApi.sync(pending);
             console.log('Sync result:', result);
-
             if (result && result.results) {
-                result.results.forEach((r) => {
+                result.results.forEach((r: any) => {
                     if (r.status === 'created' || r.status === 'updated') {
                         removeFromOfflineQueue(r.clientId);
                     }
                 });
             }
-
             setPendingCount(getQueueCount());
             showNotification('Offline data synced successfully', 'success');
             fetchObservations(true);
@@ -155,14 +118,12 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
         }
     }, [showNotification]);
 
-    // Auto-sync when coming back online
     useEffect(() => {
         if (isOnline && pendingCount > 0) {
             syncOfflineData();
         }
     }, [isOnline, pendingCount, syncOfflineData]);
 
-    // ---- Check for recovered draft ----
     useEffect(() => {
         const draft = loadDraftFromStorage();
         if (draft && draft.trialGroupId && draft.location) {
@@ -175,14 +136,13 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // ---- Handlers ----
-    const handleFilterChange = (e) => {
+    const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
-        setFilters((prev) => ({ ...prev, [name]: value }));
+        setFilters((prev: any) => ({ ...prev, [name]: value }));
     };
 
-    const clearFilter = (name) => {
-        setFilters((prev) => ({ ...prev, [name]: '' }));
+    const clearFilter = (name: string) => {
+        setFilters((prev: any) => ({ ...prev, [name]: '' }));
     };
 
     const handleScroll = () => {
@@ -192,7 +152,7 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
         }
     };
 
-    const handleSort = (field) => {
+    const handleSort = (field: string) => {
         if (sortBy === field) {
             setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
         } else {
@@ -201,14 +161,14 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
         }
     };
 
-    const handleDeleteClick = (observation) => {
+    const handleDeleteClick = (observation: Observation) => {
         setDeleteTarget(observation);
     };
 
     const handleDeleteConfirm = async () => {
         if (!deleteTarget) return;
         try {
-            await observationsApi.delete(deleteTarget._id);
+            await observationsApi.delete(deleteTarget._id!);
             setObservations((prev) => prev.filter((o) => o._id !== deleteTarget._id));
             showNotification('Observation deleted', 'success');
         } catch (err) {
@@ -218,14 +178,10 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
         }
     };
 
-    const formatDate = (date) => {
+    const formatDate = (date?: string) => {
         if (!date) return '-';
         return new Date(date).toLocaleString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
+            year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
         });
     };
 
@@ -240,11 +196,10 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
         setFilters({ days: '3', user: '', trialGroup: '', location: '', objective: '', date: '' });
     };
 
-    const getFileCount = (obs) => {
+    const getFileCount = (obs: Observation) => {
         return (obs.images?.length || 0) + (obs.videos?.length || 0) + (obs.processFiles?.length || 0);
     };
 
-    // ---- Mobile/Tablet Card View ----
     const renderCardView = () => (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {observations.length === 0 && loading ? (
@@ -261,9 +216,7 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                 <Paper elevation={1} sx={{ borderRadius: 2 }}>
                     <EmptyState
                         title="No observations found"
-                        description={hasFilters
-                            ? 'Try adjusting your filters.'
-                            : 'No trial observations have been recorded yet.'}
+                        description={hasFilters ? 'Try adjusting your filters.' : 'No trial observations have been recorded yet.'}
                         actionLabel={hasFilters ? 'Clear Filters' : 'Create New'}
                         onAction={hasFilters ? clearAllFilters : onCreate}
                     />
@@ -288,9 +241,7 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                                     variant={obs.status === 'submitted' ? 'filled' : 'outlined'}
                                 />
                             </Box>
-
                             <Divider sx={{ my: 1 }} />
-
                             <Box display="flex" flexDirection="column" gap={0.75}>
                                 <Box display="flex" alignItems="center" gap={1}>
                                     <Person fontSize="small" color="action" />
@@ -307,16 +258,8 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                                 {obs.observation && (
                                     <Box display="flex" alignItems="flex-start" gap={1}>
                                         <Description fontSize="small" color="action" sx={{ mt: 0.25 }} />
-                                        <Typography
-                                            variant="body2"
-                                            color="text.secondary"
-                                            sx={{
-                                                display: '-webkit-box',
-                                                WebkitLineClamp: 2,
-                                                WebkitBoxOrient: 'vertical',
-                                                overflow: 'hidden',
-                                            }}
-                                        >
+                                        <Typography variant="body2" color="text.secondary"
+                                            sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                                             {obs.observation}
                                         </Typography>
                                     </Box>
@@ -349,54 +292,37 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
         </Box>
     );
 
-    // ---- Desktop Table View ----
     const renderTableView = () => (
-        <Paper
-            elevation={1}
-            sx={{ overflow: 'auto', maxHeight: '70vh', borderRadius: 2 }}
-            ref={scrollRef}
-            onScroll={handleScroll}
-        >
+        <Paper elevation={1} sx={{ overflow: 'auto', maxHeight: '70vh', borderRadius: 2 }}
+            ref={scrollRef} onScroll={handleScroll}>
             <Table size="small" stickyHeader>
                 <TableHead>
                     <TableRow>
                         <TableCell />
                         <TableCell align="center">User</TableCell>
                         <TableCell>
-                            <TableSortLabel
-                                active={sortBy === 'trialGroupName'}
-                                direction={sortOrder}
-                                onClick={() => handleSort('trialGroupName')}
-                            >
+                            <TableSortLabel active={sortBy === 'trialGroupName'} direction={sortOrder}
+                                onClick={() => handleSort('trialGroupName')}>
                                 Trial Group
                             </TableSortLabel>
                         </TableCell>
                         <TableCell>
-                            <TableSortLabel
-                                active={sortBy === 'threeDigitTrial'}
-                                direction={sortOrder}
-                                onClick={() => handleSort('threeDigitTrial')}
-                            >
+                            <TableSortLabel active={sortBy === 'threeDigitTrial'} direction={sortOrder}
+                                onClick={() => handleSort('threeDigitTrial')}>
                                 Three Digit Trial
                             </TableSortLabel>
                         </TableCell>
                         <TableCell>
-                            <TableSortLabel
-                                active={sortBy === 'location'}
-                                direction={sortOrder}
-                                onClick={() => handleSort('location')}
-                            >
+                            <TableSortLabel active={sortBy === 'location'} direction={sortOrder}
+                                onClick={() => handleSort('location')}>
                                 Location
                             </TableSortLabel>
                         </TableCell>
                         <TableCell align="center">Files</TableCell>
                         <TableCell>Observation</TableCell>
                         <TableCell>
-                            <TableSortLabel
-                                active={sortBy === 'trialDate'}
-                                direction={sortOrder}
-                                onClick={() => handleSort('trialDate')}
-                            >
+                            <TableSortLabel active={sortBy === 'trialDate'} direction={sortOrder}
+                                onClick={() => handleSort('trialDate')}>
                                 Trial Date & Time
                             </TableSortLabel>
                         </TableCell>
@@ -408,9 +334,7 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                         Array.from({ length: 5 }).map((_, i) => (
                             <TableRow key={`skeleton-${i}`}>
                                 {Array.from({ length: 9 }).map((_, j) => (
-                                    <TableCell key={j}>
-                                        <Skeleton variant="text" />
-                                    </TableCell>
+                                    <TableCell key={j}><Skeleton variant="text" /></TableCell>
                                 ))}
                             </TableRow>
                         ))
@@ -419,9 +343,7 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                             <TableCell colSpan={9}>
                                 <EmptyState
                                     title="No observations found"
-                                    description={hasFilters
-                                        ? 'Try adjusting your filters.'
-                                        : 'No trial observations have been recorded yet.'}
+                                    description={hasFilters ? 'Try adjusting your filters.' : 'No trial observations have been recorded yet.'}
                                     actionLabel={hasFilters ? 'Clear Filters' : 'Create New'}
                                     onAction={hasFilters ? clearAllFilters : onCreate}
                                 />
@@ -431,12 +353,9 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                         observations.map((obs) => (
                             <TableRow key={obs._id} hover>
                                 <TableCell>
-                                    <Chip
-                                        label={obs.status || '-'}
-                                        size="small"
+                                    <Chip label={obs.status || '-'} size="small"
                                         color={obs.status === 'submitted' ? 'success' : 'default'}
-                                        variant={obs.status === 'submitted' ? 'filled' : 'outlined'}
-                                    />
+                                        variant={obs.status === 'submitted' ? 'filled' : 'outlined'} />
                                 </TableCell>
                                 <TableCell align="center">
                                     <Chip label={obs.user || '-'} size="small" variant="outlined" />
@@ -448,9 +367,7 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                                 </TableCell>
                                 <TableCell align="center">
                                     {getFileCount(obs) > 0 && (
-                                        <Tooltip
-                                            title={`${obs.images?.length || 0} img, ${obs.videos?.length || 0} vid, ${obs.processFiles?.length || 0} file`}
-                                        >
+                                        <Tooltip title={`${obs.images?.length || 0} img, ${obs.videos?.length || 0} vid, ${obs.processFiles?.length || 0} file`}>
                                             <PhotoLibrary fontSize="small" color="primary" />
                                         </Tooltip>
                                     )}
@@ -485,9 +402,7 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
             )}
             {!hasMore && observations.length > 0 && !loading && (
                 <Box textAlign="center" p={1}>
-                    <Typography variant="caption" color="text.secondary">
-                        End of list
-                    </Typography>
+                    <Typography variant="caption" color="text.secondary">End of list</Typography>
                 </Box>
             )}
         </Paper>
@@ -495,22 +410,13 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
 
     return (
         <Box>
-            {/* Header */}
-            <Box
-                display="flex"
-                justifyContent="space-between"
-                alignItems="center"
-                mb={2}
-                flexDirection={{ xs: 'column', sm: 'row' }}
-                gap={{ xs: 1, sm: 0 }}
-            >
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}
+                flexDirection={{ xs: 'column', sm: 'row' }} gap={{ xs: 1, sm: 0 }}>
                 <Box display="flex" alignItems="center" gap={1.5} flexWrap="wrap">
                     <Typography variant={isMobile ? 'h6' : 'h5'} color="text.primary">
                         Trial Observations
                     </Typography>
-                    {total > 0 && (
-                        <Chip label={`${total} total`} size="small" variant="outlined" />
-                    )}
+                    {total > 0 && <Chip label={`${total} total`} size="small" variant="outlined" />}
                     <Tooltip title="Refresh data">
                         <span>
                             <IconButton size="small" onClick={handleRefresh} disabled={loading}>
@@ -519,22 +425,14 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                         </span>
                     </Tooltip>
                 </Box>
-                <Button
-                    variant="contained"
-                    color="primary"
-                    onClick={onCreate}
-                    startIcon={<Add />}
-                    fullWidth={isMobile}
-                    sx={{ maxWidth: { xs: '100%', sm: 'auto' } }}
-                >
+                <Button variant="contained" color="primary" onClick={onCreate} startIcon={<Add />}
+                    fullWidth={isMobile} sx={{ maxWidth: { xs: '100%', sm: 'auto' } }}>
                     Create New
                 </Button>
             </Box>
 
-            {/* Sync Progress */}
             {syncing && <LinearProgress sx={{ mb: 2 }} />}
 
-            {/* Offline Warning */}
             {!isOnline && (
                 <Paper elevation={1} sx={{ mb: 2, p: 2, backgroundColor: 'warning.light', color: 'warning.contrast' }}>
                     <Box display="flex" alignItems="center" gap={1}>
@@ -546,22 +444,12 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                 </Paper>
             )}
 
-            {/* Filter Bar */}
             <Paper elevation={1} sx={{ mb: 2, p: 2, borderRadius: 2 }}>
                 <Grid container spacing={2} alignItems="center">
                     <Grid item xs={6} sm={4} md={2}>
-                        <TextField
-                            label="+/- Days"
-                            name="days"
-                            type="number"
-                            size="small"
-                            value={filters.days}
-                            onChange={handleFilterChange}
-                            fullWidth
-                            InputProps={{
-                                startAdornment: <InputAdornment position="start">±</InputAdornment>,
-                            }}
-                        />
+                        <TextField label="+/- Days" name="days" type="number" size="small"
+                            value={filters.days} onChange={handleFilterChange} fullWidth
+                            InputProps={{ startAdornment: <InputAdornment position="start">±</InputAdornment> }} />
                     </Grid>
                     {[
                         { name: 'user', label: 'Search User' },
@@ -571,13 +459,8 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                         { name: 'date', label: 'Search Date' },
                     ].map(({ name, label }) => (
                         <Grid item xs={6} sm={4} md={2} key={name}>
-                            <TextField
-                                label={label}
-                                name={name}
-                                size="small"
-                                value={filters[name]}
-                                onChange={handleFilterChange}
-                                fullWidth
+                            <TextField label={label} name={name} size="small" value={filters[name]}
+                                onChange={handleFilterChange} fullWidth
                                 InputProps={{
                                     endAdornment: filters[name] && (
                                         <InputAdornment position="end">
@@ -586,17 +469,14 @@ const TrialObservationList = ({ onEdit, onCreate, reloadKey }) => {
                                             </IconButton>
                                         </InputAdornment>
                                     ),
-                                }}
-                            />
+                                }} />
                         </Grid>
                     ))}
                 </Grid>
             </Paper>
 
-            {/* Content: Cards on mobile/tablet, Table on desktop */}
             {isMobile || isTablet ? renderCardView() : renderTableView()}
 
-            {/* Delete Confirmation */}
             <ConfirmDialog
                 open={Boolean(deleteTarget)}
                 onClose={() => setDeleteTarget(null)}

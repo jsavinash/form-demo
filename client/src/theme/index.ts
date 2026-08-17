@@ -1,7 +1,7 @@
 import { createTheme } from '@mui/material/styles';
 import { amber, deepOrange, teal, blueGrey } from '@mui/material/colors';
 
-const getDesignTokens = (mode) => ({
+const getDesignTokens = (mode: 'light' | 'dark') => ({
     palette: {
         mode,
         ...(mode === 'light'
@@ -76,7 +76,8 @@ const getDesignTokens = (mode) => ({
                         : {
                             backgroundColor: '#121212',
                         }),
-                    backgroundImage: 'linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px)',
+                    backgroundImage:
+                        'linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px)',
                     backgroundSize: '20px 20px',
                 },
             },

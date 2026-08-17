@@ -1,8 +1,16 @@
 import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
 
-const ColorModeContext = createContext();
+type ColorMode = 'light' | 'dark';
 
-export const useColorMode = () => {
+interface ColorModeContextValue {
+    mode: ColorMode;
+    toggleColorMode: () => void;
+    setMode: (mode: ColorMode) => void;
+}
+
+const ColorModeContext = createContext<ColorModeContextValue | undefined>(undefined);
+
+export const useColorMode = (): ColorModeContextValue => {
     const ctx = useContext(ColorModeContext);
     if (!ctx) {
         throw new Error('useColorMode must be used within a ColorModeProvider');
@@ -10,10 +18,14 @@ export const useColorMode = () => {
     return ctx;
 };
 
-export const ColorModeProvider = ({ children }) => {
-    const [mode, setMode] = useState(() => {
+interface ProviderProps {
+    children: React.ReactNode;
+}
+
+export const ColorModeProvider = ({ children }: ProviderProps) => {
+    const [mode, setMode] = useState<ColorMode>(() => {
         const saved = localStorage.getItem('themeMode');
-        return saved || 'light';
+        return (saved === 'dark' ? 'dark' : 'light') as ColorMode;
     });
 
     const toggleColorMode = useCallback(() => {
@@ -24,7 +36,7 @@ export const ColorModeProvider = ({ children }) => {
         });
     }, []);
 
-    const value = useMemo(
+    const value = useMemo<ColorModeContextValue>(
         () => ({ mode, toggleColorMode, setMode }),
         [mode, toggleColorMode]
     );

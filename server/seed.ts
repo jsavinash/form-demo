@@ -1,11 +1,14 @@
-const mongoose = require('mongoose');
-const TrialGroup = require('./models/TrialGroup');
-const Observation = require('./models/Observation');
-require('dotenv').config();
+import mongoose from 'mongoose';
+import TrialGroup, { ITrialGroup } from './models/TrialGroup';
+import Observation, { IObservation } from './models/Observation';
+import dotenv from 'dotenv';
 
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/trial_observation';
+dotenv.config();
 
-const seedData = async () => {
+const MONGO_URI: string =
+    process.env.MONGO_URI || 'mongodb://localhost:27017/trial_observation';
+
+const seedData = async (): Promise<void> => {
     try {
         await mongoose.connect(MONGO_URI);
         console.log('Connected to MongoDB');
@@ -16,7 +19,7 @@ const seedData = async () => {
         console.log('Cleared existing data');
 
         // Create trial groups
-        const groups = [
+        const groups: Partial<ITrialGroup>[] = [
             {
                 name: 'Group A - Extrusion Trials',
                 objective: 'Evaluate extrusion parameters',
@@ -46,11 +49,11 @@ const seedData = async () => {
             },
         ];
 
-        const savedGroups = await TrialGroup.insertMany(groups);
+        const savedGroups = (await TrialGroup.insertMany(groups)) as ITrialGroup[];
         console.log(`Created ${savedGroups.length} trial groups`);
 
         // Create sample observations
-        const observations = [
+        const observations: Partial<IObservation>[] = [
             {
                 user: 'Nishad',
                 trialGroupId: savedGroups[0]._id,

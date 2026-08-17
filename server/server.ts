@@ -1,11 +1,13 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const cors = require('cors');
-const path = require('path');
-require('dotenv').config();
+import express, { ErrorRequestHandler } from 'express';
+import mongoose from 'mongoose';
+import cors from 'cors';
+import path from 'path';
+import dotenv from 'dotenv';
 
-const observationRoutes = require('./routes/observations');
-const trialGroupRoutes = require('./routes/trialGroups');
+dotenv.config();
+
+import observationRoutes from './routes/observations';
+import trialGroupRoutes from './routes/trialGroups';
 
 const app = express();
 
@@ -27,16 +29,18 @@ app.get('/api/health', (req, res) => {
 });
 
 // Error handler
-app.use((err, req, res, next) => {
+const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     console.error(err.stack);
     res.status(err.status || 500).json({
         message: err.message || 'Internal Server Error',
         error: process.env.NODE_ENV === 'development' ? err : {}
     });
-});
+};
 
-const PORT = process.env.PORT || 5000;
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/trial_observation';
+app.use(errorHandler);
+
+const PORT: number = parseInt(process.env.PORT || '5000', 10);
+const MONGO_URI: string = process.env.MONGO_URI || 'mongodb://localhost:27017/trial_observation';
 
 mongoose
     .connect(MONGO_URI)
@@ -46,7 +50,7 @@ mongoose
             console.log(`Server running on port ${PORT}`);
         });
     })
-    .catch((err) => {
+    .catch((err: Error) => {
         console.error('MongoDB connection error:', err.message);
         process.exit(1);
     });

@@ -1,22 +1,22 @@
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
+import multer, { FileFilterCallback } from 'multer';
+import path from 'path';
+import { Request } from 'express';
 
 // Ensure upload directories exist
-const uploadDirs = {
+const uploadDirs: Record<string, string> = {
     images: path.join(__dirname, '../uploads/images'),
     videos: path.join(__dirname, '../uploads/videos'),
     processFiles: path.join(__dirname, '../uploads/process'),
 };
 
 Object.values(uploadDirs).forEach((dir) => {
-    if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
+    if (!require('fs').existsSync(dir)) {
+        require('fs').mkdirSync(dir, { recursive: true });
     }
 });
 
 const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
+    destination: (req: Request, file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) => {
         let dir = uploadDirs.processFiles;
         if (file.fieldname === 'images') {
             dir = uploadDirs.images;
@@ -25,14 +25,14 @@ const storage = multer.diskStorage({
         }
         cb(null, dir);
     },
-    filename: (req, file, cb) => {
+    filename: (req: Request, file: Express.Multer.File, cb: (error: Error | null, filename: string) => void) => {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
         const ext = path.extname(file.originalname);
         cb(null, file.fieldname + '-' + uniqueSuffix + ext);
     },
 });
 
-const fileFilter = (req, file, cb) => {
+const fileFilter = (req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
     const allowedImageTypes = ['image/png', 'image/jpg', 'image/jpeg'];
     const allowedVideoTypes = ['video/mp4', 'video/webm'];
     const allowedProcessTypes = [
@@ -64,4 +64,4 @@ const upload = multer({
     },
 });
 
-module.exports = upload;
+export default upload;

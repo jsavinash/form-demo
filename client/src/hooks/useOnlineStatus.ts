@@ -1,20 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-/**
- * Enhanced online status hook with:
- * - Connection state tracking
- * - Reconnection detection (ping + retry)
- * - Grace period for flaky connections
- */
-const useOnlineStatus = () => {
-    const [isOnline, setIsOnline] = useState(navigator.onLine);
-    const [isInternetReachable, setIsInternetReachable] = useState(navigator.onLine);
+const useOnlineStatus = (): boolean => {
+    const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
+    const [isInternetReachable, setIsInternetReachable] = useState<boolean>(navigator.onLine);
     const [checkingConnection, setCheckingConnection] = useState(false);
-    const checkIntervalRef = useRef(null);
-    const timeoutRef = useRef(null);
+    const checkIntervalRef = useRef<any>(null);
+    const timeoutRef = useRef<any>(null);
 
-    // Verify actual internet connectivity by making a lightweight request
-    const checkInternetConnectivity = useCallback(async () => {
+    const checkInternetConnectivity = useCallback(async (): Promise<boolean> => {
         if (!navigator.onLine) {
             setIsInternetReachable(false);
             return false;
@@ -22,7 +15,6 @@ const useOnlineStatus = () => {
 
         setCheckingConnection(true);
         try {
-            // Use a small image with cache-busting to detect actual connectivity
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 5000);
 
@@ -47,13 +39,10 @@ const useOnlineStatus = () => {
         }
     }, []);
 
-    // Handle online event - verify actual connectivity with a retry
     const handleOnline = useCallback(async () => {
         setIsOnline(true);
-        // Verify real internet connection
         const reachable = await checkInternetConnectivity();
         if (!reachable) {
-            // Set a retry interval for up to 3 attempts
             let attempts = 0;
             const maxAttempts = 3;
             const interval = setInterval(async () => {
@@ -70,7 +59,6 @@ const useOnlineStatus = () => {
         }
     }, [checkInternetConnectivity]);
 
-    // Handle offline event
     const handleOffline = useCallback(() => {
         setIsOnline(false);
         setIsInternetReachable(false);
@@ -83,10 +71,8 @@ const useOnlineStatus = () => {
         window.addEventListener('online', handleOnlineEvent);
         window.addEventListener('offline', handleOfflineEvent);
 
-        // Initial connectivity check
         checkInternetConnectivity();
 
-        // Periodic connectivity check (every 30 seconds) to detect flaky connections
         checkIntervalRef.current = setInterval(checkInternetConnectivity, 30000);
 
         return () => {

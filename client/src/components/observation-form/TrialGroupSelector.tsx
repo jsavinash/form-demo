@@ -14,13 +14,28 @@ import {
     Alert,
 } from '@mui/material';
 import { AddCircleOutline, Save } from '@mui/icons-material';
+import { TrialGroup, Trial } from '../../types';
+
+interface SelectorOption extends TrialGroup {
+    isCreate?: boolean;
+}
 
 /**
  * TrialGroupSelector - Handles trial group and trial selection.
  * If a trial group is not found in the dropdown, shows an "Add" option
  * to create the new trial group instantly.
  */
-const TrialGroupSelector = ({
+interface TrialGroupSelectorProps {
+    trialGroups: TrialGroup[];
+    trials: Trial[];
+    trialGroupId: string;
+    threeDigitTrial: string;
+    days: number;
+    onChange: (updates: any) => void;
+    onCreateTrialGroup: (data: { name: string; objective?: string; trials: Trial[] }) => Promise<TrialGroup>;
+}
+
+const TrialGroupSelector: React.FC<TrialGroupSelectorProps> = ({
     trialGroups,
     trials,
     trialGroupId,
@@ -39,7 +54,7 @@ const TrialGroupSelector = ({
 
     // Filter groups by name, objective, or trial codes
     // If input doesn't match any existing group, append an "Add" option
-    const filterOptions = (options, state) => {
+    const filterOptions = (options: SelectorOption[], state: any) => {
         const input = state.inputValue.trim().toLowerCase();
         if (!input) return options;
 
@@ -54,12 +69,12 @@ const TrialGroupSelector = ({
 
         // Only show "Add" option if no existing group matches exactly
         if (input && !filtered.some((opt) => opt.name.toLowerCase() === input)) {
-            filtered.push({ isCreate: true, name: state.inputValue.trim() });
+            filtered.push({ isCreate: true, name: state.inputValue.trim() } as SelectorOption);
         }
         return filtered;
     };
 
-    const handleTrialGroupChange = (event, value) => {
+    const handleTrialGroupChange = (event: any, value: SelectorOption | null) => {
         if (!value) {
             onChange({ trialGroupId: '', trialGroupName: '', threeDigitTrial: '' });
             return;
@@ -80,13 +95,14 @@ const TrialGroupSelector = ({
         });
     };
 
-    const handleTrialChange = (event, value) => {
+    const handleTrialChange = (event: any, value: Trial | string | null) => {
+        const trialValue = typeof value === 'string' ? value : value?.threeDigitTrial || '';
         onChange({
-            threeDigitTrial: value?.threeDigitTrial || value || '',
+            threeDigitTrial: trialValue,
         });
     };
 
-    const handleDaysChange = (e) => {
+    const handleDaysChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         onChange({ days: e.target.value });
     };
 
@@ -121,7 +137,7 @@ const TrialGroupSelector = ({
             setObjective('');
             setTrialCodes('');
             setGroupInput('');
-        } catch (err) {
+        } catch (err: any) {
             setCreateError(err.message || 'Failed to create trial group');
         } finally {
             setCreating(false);
@@ -138,14 +154,14 @@ const TrialGroupSelector = ({
         <>
             <Grid item xs={12} md={5}>
                 <Autocomplete
-                    options={trialGroups}
+                    options={trialGroups as SelectorOption[]}
                     filterOptions={filterOptions}
-                    getOptionLabel={(option) => option.name || ''}
+                    getOptionLabel={(option: SelectorOption) => option.name || ''}
                     value={trialGroups.find((g) => g._id === trialGroupId) || null}
                     onChange={handleTrialGroupChange}
                     inputValue={groupInput}
                     onInputChange={(_, value) => setGroupInput(value)}
-                    renderOption={(props, option) =>
+                    renderOption={(props, option: SelectorOption) =>
                         option.isCreate ? (
                             <li
                                 {...props}
@@ -170,7 +186,7 @@ const TrialGroupSelector = ({
                                             {option.objective}
                                         </Typography>
                                     )}
-                                    {option.trials?.length > 0 && (
+                                    {option.trials && option.trials.length > 0 && (
                                         <Typography variant="caption" color="text.secondary" display="block">
                                             Trials: {option.trials.map((t) => t.threeDigitTrial).join(', ')}
                                         </Typography>
@@ -210,7 +226,7 @@ const TrialGroupSelector = ({
             <Grid item xs={12} md={4}>
                 <Autocomplete
                     options={trials}
-                    getOptionLabel={(option) => option.threeDigitTrial || ''}
+                    getOptionLabel={(option: Trial) => option.threeDigitTrial || ''}
                     value={trials.find((t) => t.threeDigitTrial === threeDigitTrial) || null}
                     onChange={handleTrialChange}
                     disabled={!trialGroupId}

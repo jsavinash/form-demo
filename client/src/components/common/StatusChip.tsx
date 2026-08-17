@@ -2,14 +2,21 @@ import React from 'react';
 import { Chip } from '@mui/material';
 import { CloudOff, CloudDone, Sync } from '@mui/icons-material';
 
-const spinKeyframes = `
-  @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
-`;
+interface StatusChipProps {
+    isOnline?: boolean;
+    syncing?: boolean;
+    pendingCount?: number;
+    size?: 'small' | 'medium';
+    showLabel?: boolean;
+}
 
-const StatusChip = ({ isOnline, syncing, pendingCount, size = 'small', showLabel = true }) => {
+const StatusChip: React.FC<StatusChipProps> = ({
+    isOnline = true,
+    syncing = false,
+    pendingCount = 0,
+    size = 'small',
+    showLabel = true,
+}) => {
     if (syncing) {
         return (
             <Chip

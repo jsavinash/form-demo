@@ -1,6 +1,18 @@
-const mongoose = require('mongoose');
+import { Schema, model, Document } from 'mongoose';
 
-const trialGroupSchema = new mongoose.Schema(
+export interface ITrial {
+    threeDigitTrial: string;
+    _id?: any;
+}
+
+export interface ITrialGroup extends Document {
+    name: string;
+    objective?: string;
+    trials: ITrial[];
+    createdBy: string;
+}
+
+const trialGroupSchema = new Schema<ITrialGroup>(
     {
         name: {
             type: String,
@@ -29,4 +41,4 @@ const trialGroupSchema = new mongoose.Schema(
     }
 );
 
-module.exports = mongoose.model('TrialGroup', trialGroupSchema);
+export default model<ITrialGroup>('TrialGroup', trialGroupSchema);

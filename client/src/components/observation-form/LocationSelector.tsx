@@ -1,5 +1,5 @@
 import React from 'react';
-import { FormControl, FormLabel, RadioGroup, FormControlLabel, Radio, Chip, Box, Typography } from '@mui/material';
+import { FormControl, FormLabel, RadioGroup, FormControlLabel, Radio } from '@mui/material';
 
 const LOCATIONS = [
     'Batching',
@@ -16,7 +16,13 @@ const LOCATIONS = [
  * LocationSelector - Radio button group for location selection
  * Uses a grid layout for better use of horizontal space
  */
-const LocationSelector = ({ value, onChange, required = false }) => {
+interface LocationSelectorProps {
+    value: string;
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    required?: boolean;
+}
+
+const LocationSelector: React.FC<LocationSelectorProps> = ({ value, onChange, required = false }) => {
     return (
         <FormControl component="fieldset" required={required} fullWidth>
             <FormLabel component="legend">Location</FormLabel>

@@ -1,9 +1,25 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { Snackbar, Alert, Slide } from '@mui/material';
+import { NotificationOptions } from '../types';
 
-const NotificationContext = createContext();
+type AlertSeverity = 'success' | 'error' | 'warning' | 'info';
 
-export const useNotification = () => {
+interface Notification {
+    id: number;
+    message: string;
+    severity: AlertSeverity;
+    autoHideDuration: number;
+}
+
+interface NotificationContextValue {
+    showNotification: (message: string, severity?: string, options?: NotificationOptions) => number;
+    hideNotification: (id: number) => void;
+    removeAll: () => void;
+}
+
+const NotificationContext = createContext<NotificationContextValue | undefined>(undefined);
+
+export const useNotification = (): NotificationContextValue => {
     const ctx = useContext(NotificationContext);
     if (!ctx) {
         throw new Error('useNotification must be used within a NotificationProvider');
@@ -11,17 +27,27 @@ export const useNotification = () => {
     return ctx;
 };
 
-export const NotificationProvider = ({ children }) => {
-    const [notifications, setNotifications] = useState([]);
+interface ProviderProps {
+    children: React.ReactNode;
+}
 
-    const showNotification = useCallback((message, severity = 'success', options = {}) => {
-        const id = Date.now() + Math.random();
-        const autoHideDuration = options.autoHideDuration ?? 5000;
-        setNotifications((prev) => [...prev, { id, message, severity, autoHideDuration }]);
-        return id;
-    }, []);
+export const NotificationProvider = ({ children }: ProviderProps) => {
+    const [notifications, setNotifications] = useState<Notification[]>([]);
 
-    const hideNotification = useCallback((id) => {
+    const showNotification = useCallback(
+        (message: string, severity: string = 'success', options: NotificationOptions = {}): number => {
+            const id = Date.now() + Math.random();
+            const autoHideDuration = options.autoHideDuration ?? 5000;
+            setNotifications((prev) => [
+                ...prev,
+                { id, message, severity: severity as AlertSeverity, autoHideDuration },
+            ]);
+            return id;
+        },
+        []
+    );
+
+    const hideNotification = useCallback((id: number) => {
         setNotifications((prev) => prev.filter((n) => n.id !== id));
     }, []);
 
@@ -42,7 +68,7 @@ export const NotificationProvider = ({ children }) => {
                     TransitionComponent={Slide}
                     TransitionProps={{
                         transformOrigin: { vertical: 'bottom', horizontal: 'right' },
-                    }}
+                    } as any}
                     sx={{ bottom: `${index * 80 + 16}px !important` }}
                 >
                     <Alert

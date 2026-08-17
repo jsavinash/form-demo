@@ -9,10 +9,23 @@ import {
 } from '@mui/material';
 import { Warning } from '@mui/icons-material';
 
+type AlertSeverity = 'success' | 'error' | 'warning' | 'info';
+
 /**
  * ConfirmDialog - Reusable confirmation dialog
  */
-const ConfirmDialog = ({
+interface ConfirmDialogProps {
+    open: boolean;
+    onClose: () => void;
+    onConfirm: () => void;
+    title?: string;
+    message?: string;
+    confirmText?: string;
+    cancelText?: string;
+    severity?: AlertSeverity;
+}
+
+const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     open,
     onClose,
     onConfirm,

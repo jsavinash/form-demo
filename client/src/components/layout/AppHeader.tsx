@@ -21,8 +21,15 @@ import {
 } from '@mui/icons-material';
 import StatusChip from '../common/StatusChip';
 import { useColorMode } from '../../context/ColorModeContext';
+import { User } from '../../types';
 
-const AppHeader = ({ user, onSignOut, pendingCount }) => {
+interface AppHeaderProps {
+    user: User;
+    onSignOut: () => void;
+    pendingCount: number;
+}
+
+const AppHeader: React.FC<AppHeaderProps> = ({ user, onSignOut, pendingCount }) => {
     const { mode, toggleColorMode } = useColorMode();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
